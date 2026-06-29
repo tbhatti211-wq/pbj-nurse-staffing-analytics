@@ -1,0 +1,58 @@
+Source,Column,Data Type,Business Definition,Derivation / Formula,Data Quality Rule
+cleaned_source,PROVNUM,String (text),Unique CMS Certification Number for the facility,Carried from source,Stored as text to preserve leading zeros. Unique key with WorkDate.
+cleaned_source,PROVNAME,String,Facility name,Carried from source,No nulls. Names confirm these are nursing homes.
+cleaned_source,CITY,String,Facility city,Carried from source,No nulls.
+cleaned_source,STATE,String (2),Two-letter state abbreviation,Carried from source,Must be a valid US state code.
+cleaned_source,COUNTY_NAME,String,County of the facility,Carried from source,No nulls.
+cleaned_source,COUNTY_FIPS,Integer,Numeric county code,Carried from source,A code not a measure. Do not sum or average.
+cleaned_source,CY_Qtr,String,Calendar year and quarter,Carried from source,Format YYYYQ#. Constant in this file.
+cleaned_source,WorkDate,Date,Date of the staffing record,Converted from integer YYYYMMDD,Must fall within 2024Q2 never future.
+cleaned_source,MDScensus,Integer,Residents present at the facility that day,Carried from source,Must be 0 or greater. Flag census 0 with hours > 0.
+cleaned_source,Hrs_RNDON,Decimal,RN Director of Nursing hours (total),Hrs_RNDON_emp + Hrs_RNDON_ctr,Equals emp + ctr within 0.01. Leadership not bedside.
+cleaned_source,Hrs_RNDON_emp,Decimal,RN Director of Nursing hours employed,Carried from source,0 or greater.
+cleaned_source,Hrs_RNDON_ctr,Decimal,RN Director of Nursing hours contracted,Carried from source,0 or greater.
+cleaned_source,Hrs_RNadmin,Decimal,Administrative RN hours (total),Hrs_RNadmin_emp + Hrs_RNadmin_ctr,Equals emp + ctr within 0.01. Admin not bedside.
+cleaned_source,Hrs_RNadmin_emp,Decimal,Administrative RN hours employed,Carried from source,0 or greater.
+cleaned_source,Hrs_RNadmin_ctr,Decimal,Administrative RN hours contracted,Carried from source,0 or greater.
+cleaned_source,Hrs_RN,Decimal,Direct-care (bedside) RN hours (total),Hrs_RN_emp + Hrs_RN_ctr,Equals emp + ctr within 0.01.
+cleaned_source,Hrs_RN_emp,Decimal,Direct-care RN hours employed,Carried from source,0 or greater.
+cleaned_source,Hrs_RN_ctr,Decimal,Direct-care RN hours contracted,Carried from source,0 or greater.
+cleaned_source,Hrs_LPNadmin,Decimal,Administrative LPN hours (total),Hrs_LPNadmin_emp + Hrs_LPNadmin_ctr,Equals emp + ctr within 0.01. Admin role.
+cleaned_source,Hrs_LPNadmin_emp,Decimal,Administrative LPN hours employed,Carried from source,0 or greater.
+cleaned_source,Hrs_LPNadmin_ctr,Decimal,Administrative LPN hours contracted,Carried from source,0 or greater.
+cleaned_source,Hrs_LPN,Decimal,Direct-care (bedside) LPN hours (total),Hrs_LPN_emp + Hrs_LPN_ctr,Equals emp + ctr within 0.01.
+cleaned_source,Hrs_LPN_emp,Decimal,Direct-care LPN hours employed,Carried from source,0 or greater.
+cleaned_source,Hrs_LPN_ctr,Decimal,Direct-care LPN hours contracted,Carried from source,0 or greater. Held Marigold outlier (dropped in cleaning).
+cleaned_source,Hrs_CNA,Decimal,Certified Nursing Assistant hours (total),Hrs_CNA_emp + Hrs_CNA_ctr,Equals emp + ctr within 0.01.
+cleaned_source,Hrs_CNA_emp,Decimal,CNA hours employed,Carried from source,0 or greater.
+cleaned_source,Hrs_CNA_ctr,Decimal,CNA hours contracted,Carried from source,0 or greater.
+cleaned_source,Hrs_NAtrn,Decimal,Nurse aide in training hours (total),Hrs_NAtrn_emp + Hrs_NAtrn_ctr,Equals emp + ctr within 0.01. Often 0.
+cleaned_source,Hrs_NAtrn_emp,Decimal,Aide-in-training hours employed,Carried from source,0 or greater.
+cleaned_source,Hrs_NAtrn_ctr,Decimal,Aide-in-training hours contracted,Carried from source,0 or greater.
+cleaned_source,Hrs_MedAide,Decimal,Medication aide hours (total),Hrs_MedAide_emp + Hrs_MedAide_ctr,Equals emp + ctr within 0.01. Often 0.
+cleaned_source,Hrs_MedAide_emp,Decimal,Medication aide hours employed,Carried from source,0 or greater.
+cleaned_source,Hrs_MedAide_ctr,Decimal,Medication aide hours contracted,Carried from source,0 or greater.
+derived_phase2,Total_RN_Hrs,Decimal,All RN hours not just bedside,Hrs_RNDON + Hrs_RNadmin + Hrs_RN,Sum of three RN categories.
+derived_phase2,Total_LPN_Hrs,Decimal,All LPN hours,Hrs_LPNadmin + Hrs_LPN,Sum of both LPN categories.
+derived_phase2,Direct_Care_Hrs,Decimal,Bedside care only (feeds the ratio),Hrs_RN + Hrs_LPN + Hrs_CNA,Numerator of nurse-to-patient ratio.
+derived_phase2,All_Nursing_Hrs,Decimal,All nursing incl admin and DON,Total_RN_Hrs + Total_LPN_Hrs + Hrs_CNA,Context measure.
+derived_phase2,Nurse_to_Patient,Decimal,Bedside nursing hours per resident per day,Direct_Care_Hrs / MDScensus NULL if census < 5,Per-row ratio. Roll up by summing parts.
+derived_phase2,Contract_Ratio,Decimal,Reliance on agency (contract) staff,(sum of all contract hours) / All_Nursing_Hrs,0 to 1.
+derived_phase2,zero_census_flag,Boolean,Marks days with no residents,TRUE when MDScensus = 0,165 rows.
+facility_month_extract,PROVNUM,String,Facility CMS ID,Carried from source,Unique key with month.
+facility_month_extract,PROVNAME,String,Facility name,Carried from source,
+facility_month_extract,STATE,String (2),State abbreviation,Carried from source,
+facility_month_extract,CITY,String,Facility city,Carried from source,
+facility_month_extract,COUNTY_NAME,String,County,Carried from source,
+facility_month_extract,month,Date,First day of the month,date_trunc('month' WorkDate),Apr May Jun.
+facility_month_extract,avg_census,Decimal,Mean daily residents that month,AVG(MDScensus),
+facility_month_extract,n_days,Integer,Days the facility reported that month,COUNT(*),Below 28 indicates incomplete reporting.
+facility_month_extract,total_nurse_hrs,Decimal,All nursing hours incl admin and DON,SUM(All_Nursing_Hrs),
+facility_month_extract,direct_care_hrs,Decimal,Bedside hours RN+LPN+CNA,SUM(Direct_Care_Hrs),
+facility_month_extract,nurse_to_patient,Decimal,Bedside hours per resident per day,SUM(Direct_Care_Hrs) / SUM(MDScensus),NULL when avg_census < 5.
+facility_month_extract,contract_ratio,Decimal,Share of nursing hours from contract staff,SUM(contract hrs) / SUM(All_Nursing_Hrs),0 to 1.
+daily_trend_extract,WorkDate,Date,Calendar day in Q2 2024,Carried from source,
+daily_trend_extract,avg_census,Decimal,Mean residents per facility that day,AVG(MDScensus) census >= 5,
+daily_trend_extract,nurse_to_patient,Decimal,National bedside hours per resident,SUM(Direct_Care_Hrs) / SUM(MDScensus),
+daily_trend_extract,total_nurse_hrs,Decimal,Total nursing hours system-wide that day,SUM(All_Nursing_Hrs),
+tableau_calc,State Staffing Level,Decimal,Weighted state nurse-to-patient ratio,SUM(direct_care_hrs) / SUM(avg_census * n_days),Lives in workbook only. Reconstructs patient-days to avoid average-of-averages.
